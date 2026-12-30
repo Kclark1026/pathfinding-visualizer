@@ -1,0 +1,66 @@
+.pathfinding-container {
+    min-height: 100vh;
+    background: #000;
+    color: #39ff14;
+    text-align: center;
+    padding: 30px 12px;
+    font-family: Arial, sans-serif;
+}
+
+.pathfinding-controls {
+    margin: 20px 0;
+}
+
+.pathfinding-controls button {
+    background: #111;
+    color: #39ff14;
+    border: 1px solid #39ff14;
+    padding: 10px 20px;
+    cursor: pointer;
+    border-radius: 5px;
+}
+
+.pathfinding-controls button:hover {
+    box-shadow: 0 0 10px #39ff14;
+}
+
+.pathfinding-grid {
+    display: flex;
+    flex-direction: column;
+    width: max-content;
+    max-width: 100%;
+    margin: 30px auto;
+    overflow-x: auto;
+    border: 1px solid #39ff14;
+}
+
+.pathfinding-row {
+    display: flex;
+    flex-direction: row;
+    width: max-content;
+}
+
+.pathfinding-node {
+    display: block;
+    width: 25px;
+    height: 25px;
+    min-width: 25px;
+    min-height: 25px;
+    box-sizing: border-box;
+    flex-shrink: 0;
+    border: 1px solid #39ff14;
+    background-color: #111;
+    cursor: pointer;
+}
+
+.pathfinding-node.start-node {
+    background-color: #39ff14;
+}
+
+.pathfinding-node.end-node {
+    background-color: #ff1744;
+}
+
+.pathfinding-node.wall-node {
+    background-color: #555;
+}
