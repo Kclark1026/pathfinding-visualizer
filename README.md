@@ -1,16 +1,51 @@
-# React + Vite
+# Pathfinding Algorithm Visualizer
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+An interactive pathfinding algorithm visualizer built using
+React, JavaScript, CSS, and Vite.
 
-Currently, two official plugins are available:
+## Features
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- Interactive 15 × 25 grid
+- Customizable walls and obstacles
+- Starting and destination nodes
+- Reset Grid functionality
+- Neon-themed user interface
 
-## React Compiler
+## Algorithms (Planned)
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+- Breadth-First Search (BFS)
+- Depth-First Search (DFS)
+- Dijkstra's Algorithm
+- A* Search Algorithm
 
-## Expanding the ESLint configuration
+## Technologies
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+- React
+- JavaScript
+- CSS
+- Vite
+
+## Getting Started
+
+Clone the repository:
+
+git clone https://github.com/kclark1026/pathfinding-visualizer.git
+
+Navigate into the project:
+
+cd pathfinding-visualizer
+
+Install dependencies:
+
+npm install
+
+Start the development server:
+
+npm run dev
+
+## Project Status
+
+The interactive grid is complete.
+
+Pathfinding algorithms and animations are currently
+under development.
