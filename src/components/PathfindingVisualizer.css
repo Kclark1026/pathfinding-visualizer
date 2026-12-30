@@ -127,3 +127,27 @@
         opacity: 1;
     }
 }
+
+.algortihm-select {
+    background: #111;
+    color: #39ff14;
+    border: 1px solid #39ff14;
+    padding: 10px 15px;
+    border-radius: 5px;
+    cursor: pointer;
+    font-size: 14px;
+}
+
+.algorithm-select:hover {
+    box-shadow: 0 0 10px #39ff14;
+}
+
+.algorithm-select:focus {
+    outline: 2px solid #39ff14;
+    outline-offset: 2px;
+}
+
+.algorithm-select:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
