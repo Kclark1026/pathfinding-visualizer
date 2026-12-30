@@ -64,3 +64,66 @@
 .pathfinding-node.wall-node {
     background-color: #555;
 }
+
+/* BFS Controls */
+
+.pathfinding-controls {
+    display: flex;
+    justify-content: center;
+    gap: 15px;
+    flex-wrap: wrap;
+}
+
+.pathfinding-controls button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* Legend */
+
+.pathfinding-legend {
+    display: flex;
+    justify-content: center;
+    gap: 20px;
+    flex-wrap: wrap;
+    margin: 20px;
+    font-size: 14px;
+}
+
+/* Visitied Cells */
+
+.pathfinding-node.visited-node {
+    background-color: #00bfff;
+    animation: visitedAnimation 0.3s ease-out;
+}
+
+/* Shortest Path */
+
+.pathfinding-node.path-node {
+    background-color: #ffff00;
+    animation: pathAnimation 0.3s ease-out;
+}
+
+@keyframes visitAnimation {
+    from {
+        transform: scale(0.5);
+        opacity: 0.4;
+    }
+
+    to {
+        transform: scale(1);
+        opacity: 1;
+    }
+}
+
+@keyframes pathAnimation {
+    from {
+        transform: scale(0.7);
+        opacity: 0.5;
+    }
+
+    to {
+        transform: scale(1);
+        opacity: 1;
+    }
+}

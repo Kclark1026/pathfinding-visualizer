@@ -1,84 +1,304 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import "./PathfindingVisualizer.css";
-
+ 
+const ROWS = 15;
+const COLS = 25;
+const START = [7, 4];
+const END = [7, 20];
+ 
+const DIRECTIONS = [
+  [-1, 0],
+  [1, 0],
+  [0, -1],
+  [0, 1],
+];
+ 
+function createGrid() {
+  return Array.from({ length: ROWS }, (_, row) =>
+    Array.from({ length: COLS }, (_, col) => ({
+      row,
+      col,
+      isStart: row === START[0] && col === START[1],
+      isEnd: row === END[0] && col === END[1],
+      isWall: false,
+      isVisited: false,
+      isPath: false,
+    }))
+  );
+}
+ 
+function runBFS(grid) {
+  const queue = [START];
+  let head = 0;
+ 
+  const visited = new Set([START.join(",")]);
+  const parents = new Map();
+  const visitedOrder = [];
+ 
+  let found = false;
+ 
+  while (head < queue.length) {
+    const [row, col] = queue[head++];
+ 
+    visitedOrder.push([row, col]);
+ 
+    if (row === END[0] && col === END[1]) {
+      found = true;
+      break;
+    }
+ 
+    for (const [dr, dc] of DIRECTIONS) {
+      const nextRow = row + dr;
+      const nextCol = col + dc;
+ 
+      if (
+        nextRow < 0 ||
+        nextRow >= ROWS ||
+        nextCol < 0 ||
+        nextCol >= COLS
+      ) {
+        continue;
+      }
+ 
+      if (grid[nextRow][nextCol].isWall) {
+        continue;
+      }
+ 
+      const nextKey = `${nextRow},${nextCol}`;
+ 
+      if (visited.has(nextKey)) {
+        continue;
+      }
+ 
+      visited.add(nextKey);
+      parents.set(nextKey, `${row},${col}`);
+      queue.push([nextRow, nextCol]);
+    }
+  }
+ 
+  const shortestPath = [];
+ 
+  if (found) {
+    let current = END.join(",");
+ 
+    while (current) {
+      const [row, col] = current.split(",").map(Number);
+ 
+      shortestPath.unshift([row, col]);
+ 
+      current = parents.get(current);
+    }
+  }
+ 
+  return { visitedOrder, shortestPath, found };
+}
+ 
 export default function PathfindingVisualizer() {
-    const ROWS = 15;
-    const COLS = 25;
-
-    const createGrid = () => {
-        return Array.from({ length: ROWS }, (_, row) =>
-            Array.from({ length: COLS }, (_, col) => ({
-                row,
-                col,
-                isStart: row === 7 && col === 4,
-                isEnd: row === 7 && col === 20,
-                isWall: false,
-            }))
-        );
+  const [grid, setGrid] = useState(createGrid);
+  const [isRunning, setIsRunning] = useState(false);
+  const [message, setMessage] = useState(
+    "Click on grid cells to create or remove walls."
+  );
+ 
+  const timers = useRef([]);
+  const runningRef = useRef(false);
+ 
+  const clearTimers = () => {
+    timers.current.forEach(clearTimeout);
+    timers.current = [];
+  };
+ 
+  useEffect(() => {
+    return () => {
+      clearTimers();
     };
-
-    const [grid, setGrid] = useState(createGrid());
-
-    const toggleWall = (row, col) => {
-        setGrid((previousGrid) =>
-            previousGrid.map((gridRow) =>
-                gridRow.map((node) => {
-                    if (node.row === row && node.col === col) {
-                        if (node.isStart || node.isEnd) {
-                            return node;
-                        }
-                        return {
-                            ...node,
-                            isWall: !node.isWall,
-                        };
-                    }
-                    return node;
-                })
+  }, []);
+ 
+  const updateCell = (row, col, changes) => {
+    setGrid((previousGrid) =>
+      previousGrid.map((gridRow, rowIndex) =>
+        rowIndex !== row
+          ? gridRow
+          : gridRow.map((node, colIndex) =>
+              colIndex === col ? { ...node, ...changes } : node
             )
-        );
-    };
-
-    const resetGrid = () => {
-        setGrid(createGrid());
-    };
-
-    return (
-        <div className="pathfinding-container">
-            <h1>Pathfinding Algorithm Visualizer</h1>
-            
-            <p>
-                Explore how pathfinding algorithms navigate through a grid to find a destination.
-            </p>
-
-            <div className="pathfinding-controls">
-                <button type="button" onClick={resetGrid}>
-                    Reset Grid
-                </button>
-            </div>
-
-            <div className="pathfinding-grid">
-                {grid.map((row, rowIndex) => (
-                    <div className="pathfinding-row" key={rowIndex}>
-                        {row.map((node) => (
-                            <div
-                                key={`${node.row}-${node.col}`}
-                                className={`pathfinding-node ${
-                                    node.isStart
-                                        ? "start-node"
-                                        : node.isEnd
-                                        ? "end-node"
-                                        : node.isWall
-                                        ? "wall-node"
-                                        : ""
-                                }`}
-                                onClick={() => toggleWall(node.row, node.col)}
-                            />
-                        ))}
-                    </div>
-                ))}
-            </div>
-
-            <p>Click on grid cells to create or remove walls.</p>
-        </div>
+      )
     );
+  };
+ 
+  const toggleWall = (row, col) => {
+    if (runningRef.current) return;
+ 
+    setGrid((previousGrid) =>
+      previousGrid.map((gridRow) =>
+        gridRow.map((node) => {
+          if (node.row !== row || node.col !== col) {
+            return node;
+          }
+ 
+          if (node.isStart || node.isEnd) {
+            return node;
+          }
+ 
+          return {
+            ...node,
+            isWall: !node.isWall,
+            isVisited: false,
+            isPath: false,
+          };
+        })
+      )
+    );
+ 
+    setGrid((previousGrid) =>
+      previousGrid.map((gridRow) =>
+        gridRow.map((node) => ({
+          ...node,
+          isVisited: false,
+          isPath: false,
+        }))
+      )
+    );
+ 
+    setMessage("Click Run BFS to find the shortest path.");
+  };
+ 
+  const resetGrid = () => {
+    clearTimers();
+    runningRef.current = false;
+    setIsRunning(false);
+    setGrid(createGrid());
+    setMessage("Grid reset. Click cells to create walls.");
+  };
+ 
+  const startBFS = () => {
+    if (runningRef.current) return;
+ 
+    clearTimers();
+    runningRef.current = true;
+    setIsRunning(true);
+ 
+    const cleanGrid = grid.map((row) =>
+      row.map((node) => ({
+        ...node,
+        isVisited: false,
+        isPath: false,
+      }))
+    );
+ 
+    setGrid(cleanGrid);
+ 
+    const { visitedOrder, shortestPath, found } =
+      runBFS(cleanGrid);
+ 
+    setMessage("BFS is exploring the grid...");
+ 
+    const VISIT_DELAY = 20;
+    const PATH_DELAY = 50;
+ 
+    visitedOrder.forEach(([row, col], index) => {
+      const timer = setTimeout(() => {
+        updateCell(row, col, { isVisited: true });
+      }, index * VISIT_DELAY);
+ 
+      timers.current.push(timer);
+    });
+ 
+    const visitedDuration =
+      visitedOrder.length * VISIT_DELAY;
+ 
+    shortestPath.forEach(([row, col], index) => {
+      const timer = setTimeout(() => {
+        updateCell(row, col, { isPath: true });
+      }, visitedDuration + index * PATH_DELAY);
+ 
+      timers.current.push(timer);
+    });
+ 
+    const totalDuration =
+      visitedDuration + shortestPath.length * PATH_DELAY;
+ 
+    const finishTimer = setTimeout(() => {
+      runningRef.current = false;
+      setIsRunning(false);
+ 
+      if (found) {
+        setMessage(
+          `Shortest path found! Distance: ${
+            shortestPath.length - 1
+          } steps.`
+        );
+      } else {
+        setMessage("No path found. Try removing some walls.");
+      }
+ 
+      timers.current = [];
+    }, totalDuration + 50);
+ 
+    timers.current.push(finishTimer);
+  };
+ 
+  return (
+    <div className="pathfinding-container">
+      <h1>Pathfinding Algorithm Visualizer</h1>
+ 
+      <p>
+        Explore how pathfinding algorithms navigate through
+        a grid to find a destination.
+      </p>
+ 
+      <div className="pathfinding-controls">
+        <button
+          type="button"
+          onClick={startBFS}
+          disabled={isRunning}
+        >
+          {isRunning ? "Running BFS..." : "Run BFS"}
+        </button>
+ 
+        <button type="button" onClick={resetGrid}>
+          Reset Grid
+        </button>
+      </div>
+ 
+      <div className="pathfinding-legend">
+        <span>🟩 Start</span>
+        <span>🟥 Destination</span>
+        <span>⬛ Wall</span>
+        <span>🟦 Visited</span>
+        <span>🟨 Shortest Path</span>
+      </div>
+ 
+      <div className="pathfinding-grid">
+        {grid.map((row, rowIndex) => (
+          <div className="pathfinding-row" key={rowIndex}>
+            {row.map((node) => (
+              <div
+                key={`${node.row}-${node.col}`}
+                className={[
+                  "pathfinding-node",
+                  node.isStart
+                    ? "start-node"
+                    : node.isEnd
+                    ? "end-node"
+                    : node.isWall
+                    ? "wall-node"
+                    : node.isPath
+                    ? "path-node"
+                    : node.isVisited
+                    ? "visited-node"
+                    : "",
+                ].join(" ")}
+                onClick={() => toggleWall(node.row, node.col)}
+              />
+            ))}
+          </div>
+        ))}
+      </div>
+ 
+      <p role="status" aria-live="polite">
+        {message}
+      </p>
+    </div>
+  );
 }
