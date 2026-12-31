@@ -168,6 +168,115 @@ function runDFS(grid) {
   return { visitedOrder, shortestPath, found };
 }
 
+// Dijkstra's Shortest Path Algorithm
+function runDijkstra(grid) {
+  const distances = Array.from(
+    { length: ROWS}, 
+    () => Array(COLS).fill(Infinity)
+  );
+
+  const visited = new Set();
+  const visitedOrder = [];
+  const parents = new Map();
+
+  const queue = [];
+
+  distances[START[0]][START[1]] = 0;
+  queue.push({
+    row: START[0],
+    col: START[1],
+    distance: 0,
+  });
+
+  let found = false;
+
+  while (queue.length > 0) {
+    // Process the node with the smallest distance
+    queue.sort((a, b) => a.distance - b.distance);
+
+    const current = queue.shift();
+
+    const { row, col, distance } = current;
+    const key = `${row},${col}`;
+
+    // Skip nodes already processed
+    if (visited.has(key)) {
+      continue;
+    }
+
+    visited.add(key);
+    visitedOrder.push([row, col]);
+
+    // Destination reached
+    if (row === END[0] && col === END[1]) {
+      found = true;
+      break;
+    }
+
+    // Explore neighboring cells
+    for (const [dr, dc] of DIRECTIONS) {
+      const nextRow = row + dr;
+      const nextCol = col + dc;
+
+      // Check boundaries
+      if (
+        nextRow < 0 ||
+        nextRow >= ROWS ||
+        nextCol < 0 ||
+        nextCol >= COLS
+      ) {
+        continue;
+      }
+
+      // Avoid walls
+      if (grid[nextRow][nextCol].isWall) {
+        continue;
+      }
+
+      const nextKey = `${nextRow},${nextCol}`;
+
+      if (visited.has(nextKey)) {
+        continue;
+      }
+
+      // Every move currently costs 1
+      const newDistance = distance + 1;
+
+      if (newDistance < distances[nextRow][nextCol]) {
+        distances[nextRow][nextCol] = newDistance;
+
+        parents.set(nextKey, key);
+
+        queue.push({
+          row: nextRow,
+          col: nextCol,
+          distance: newDistance,
+        });
+      }
+    }
+  }
+
+  // Reconstruct the shortest path
+  const shortestPath = [];
+
+   if (found) {
+    let current = END.join(",");
+
+    while (current) {
+      const[row, col] = current.split(",").map(Number);
+
+      shortestPath.unshift([row, col]);
+      current = parents.get(current);
+   }
+  }
+
+  return {
+    visitedOrder,
+    shortestPath,
+    found,
+  };  
+}
+
 // Main component
 export default function PathfindingVisualizer() {
   const [grid, setGrid] = useState(createGrid);
@@ -253,10 +362,26 @@ export default function PathfindingVisualizer() {
 
     setGrid(cleanGrid);
 
-    const { visitedOrder, shortestPath, found } =
-      algorithm === "BFS"
-        ? runBFS(cleanGrid)
-        : runDFS(cleanGrid);
+    let result;
+
+    switch (algorithm) {
+      case "BFS":
+        result = runBFS(cleanGrid);
+        break;
+
+      case "DFS":
+        result = runDFS(cleanGrid);
+        break;
+
+      case "Dijkstra":
+        result = runDijkstra(cleanGrid);
+        break;
+
+      default:
+        result = runBFS(cleanGrid);
+    }
+
+    const { visitedOrder, shortestPath, found } = result;
 
     setMessage(`${algorithm} is exploring the grid...`);
 
@@ -292,13 +417,13 @@ export default function PathfindingVisualizer() {
       if (found) {
         const distance = shortestPath.length - 1;
 
-        if (algorithm === "BFS") {
+        if (algorithm === "DFS") {
           setMessage(
-            `BFS completed! Shortest path: ${distance} steps.`
+            `DFS completed! Path found: ${distance} steps.`
           );
         } else {
           setMessage(
-            `DFS completed! Path found: ${distance} steps.`
+            `${algorithm} completed! Shortest path: ${distance} steps.` 
           );
         }
       } else {
@@ -337,6 +462,10 @@ export default function PathfindingVisualizer() {
           <option value="DFS">
             Depth-First Search (DFS)
           </option>
+
+          <option value="Dijkstra">
+            Dijkstra's Algorithm
+          </option>
         </select>
 
         <button
@@ -360,7 +489,7 @@ export default function PathfindingVisualizer() {
         <span>⬛ Wall</span>
         <span>🟦 Visited</span>
         <span>
-          🟨 {algorithm === "BFS" ? "Shortest Path" : "DFS Path"}
+          🟨 {algorithm === "DFS" ? "DFS Path" : "Shortest Path"}
         </span>
       </div>
 
