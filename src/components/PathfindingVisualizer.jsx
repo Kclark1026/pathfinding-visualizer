@@ -277,6 +277,125 @@ function runDijkstra(grid) {
   };  
 }
 
+// Manhattan distance heuristic
+function heuristic(row, col) {
+  return Math.abs(row - END[0]) + Math.abs(col - END[1]);
+}
+
+// A* Search Algorithm
+function runAStar(grid) {
+  const gScores = Array.from(
+    { length: ROWS },
+    () => Array(COLS).fill(Infinity)
+  );
+
+  const openSet = [];
+  const closedSet = new Set();
+  const parents = new Map();
+  const visitedOrder = [];
+
+  gScores[START[0]][START[1]] = 0;
+
+  openSet.push({
+    row: START[0],
+    col: START[1],
+    g: 0,
+    f: heuristic(START[0], START[1]),
+  });
+
+  let found = false;
+
+  while (openSet.length > 0) {
+    // Explore the node with the lowest estimated total cost
+    openSet.sort((a, b) => a.f - b.f);
+
+    const current = openSet.shift();
+    const { row, col, g } = current;
+    const key = `${row},${col}`;
+
+    // Ignore nodes already processed
+    if (closedSet.has(key)) {
+      continue;
+    }
+
+    // Ignore outdated queue entries
+    if (g !== gScores[row][col]) {
+      continue;
+    }
+
+    closedSet.add(key);
+    visitedOrder.push([row, col]);
+
+    // Destination reached
+    if (row === END[0] && col === END[1]) {
+      found = true;
+      break;
+    }
+
+    // Explore neighboring cells
+    for (const [dr, dc] of DIRECTIONS) {
+      const nextRow = row + dr;
+      const nextCol = col + dc;
+
+      // Check grid boundaries
+      if (
+        nextRow < 0 ||
+        nextRow >= ROWS ||
+        nextCol < 0 ||
+        nextCol >= COLS
+      ) {
+        continue;
+      }
+
+      // Avoid walls
+      if (grid[nextRow][nextCol].isWall) {
+        continue;
+      }
+
+      const nextKey = `${nextRow},${nextCol}`;
+
+      if (closedSet.has(nextKey)) {
+        continue;
+      }
+
+      // Each move currently costs 1
+      const tentativeG = g + 1;
+
+      if (tentativeG < gScores[nextRow][nextCol]) {
+        gScores[nextRow][nextCol] = tentativeG;
+        parents.set(nextKey, key);
+
+        openSet.push({
+          row: nextRow,
+          col: nextCol,
+          g: tentativeG,
+          f: tentativeG + heuristic(nextRow, nextCol),
+        });
+      }
+    }
+  }
+
+  // Reconstruct the shortest path
+  const shortestPath = [];
+
+  if (found) {
+    let current = END.join(",");
+
+    while (current) {
+      const [row, col] = current.split(",").map(Number);
+
+      shortestPath.unshift([row, col]);
+      current = parents.get(current);
+    }
+  }
+
+  return {
+    visitedOrder,
+    shortestPath,
+    found,
+  }
+}
+
 // Main component
 export default function PathfindingVisualizer() {
   const [grid, setGrid] = useState(createGrid);
@@ -377,13 +496,20 @@ export default function PathfindingVisualizer() {
         result = runDijkstra(cleanGrid);
         break;
 
+      case "AStar":
+        result = runAStar(cleanGrid);
+        break;
+
       default:
         result = runBFS(cleanGrid);
     }
 
     const { visitedOrder, shortestPath, found } = result;
 
-    setMessage(`${algorithm} is exploring the grid...`);
+    const algorithmName =
+      algorithm === "AStar" ? "A*" : algorithm;
+
+    setMessage(`${algorithmName} is exploring the grid...`);
 
     const VISIT_DELAY = 20;
     const PATH_DELAY = 50;
@@ -423,12 +549,12 @@ export default function PathfindingVisualizer() {
           );
         } else {
           setMessage(
-            `${algorithm} completed! Shortest path: ${distance} steps.` 
+            `${algorithmName} completed! Shortest path: ${distance} steps.` 
           );
         }
       } else {
         setMessage(
-          `${algorithm} could not find a path. Try removing some walls.`
+          `${algorithmName} could not find a path. Try removing some walls.`
         );
       }
 
@@ -466,6 +592,10 @@ export default function PathfindingVisualizer() {
           <option value="Dijkstra">
             Dijkstra's Algorithm
           </option>
+
+          <option value="AStar">
+            A* Search Algorithm
+          </option>
         </select>
 
         <button
@@ -474,8 +604,8 @@ export default function PathfindingVisualizer() {
           disabled={isRunning}
         >
           {isRunning
-            ? `Running ${algorithm}...`
-            : `Run ${algorithm}`}
+            ? `Running ${algorithm === "AStar" ? "A*" : algorithm}...`
+            : `Run ${algorithm === "AStar" ? "A*" : algorithm}`}
         </button>
 
         <button type="button" onClick={resetGrid}>
